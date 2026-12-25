@@ -338,7 +338,7 @@ a.browser:hover .browser-open, a.browser:focus-visible .browser-open { opacity: 
   color: white; font-family: var(--font-jetbrains), monospace;
   font-size: 9px; font-weight: 700; letter-spacing: .04em;
 }
-.appshot .browser-frame.mock-stack { display: grid; align-content: center; gap: 14px; padding: 24px; }
+.appshot .browser-frame.mock-stack { display: grid; align-content: center; justify-items: stretch; gap: 14px; padding: 24px; }
 .appshot .browser-frame.mock-review {
   display: grid; grid-template-columns: auto 1fr; align-items: center;
   gap: 24px; padding: 26px; place-items: center stretch;
@@ -377,6 +377,32 @@ a.browser:hover .browser-open, a.browser:focus-visible .browser-open { opacity: 
 .mock-bars { display: grid; gap: 5px; width: 100%; margin-top: 8px; }
 .mock-bars i { display: block; height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); }
 .mock-bars b { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+
+/* Lets these frames grow past 16:10 when their content needs it (a clipping
+   box would ignore its content's height); .browser still clips the corners. */
+.appshot .browser-frame.mock-stack, .appshot .browser-frame.mock-review { overflow: visible; }
+
+/* Project motion graphics: drawn layers over the preview frame */
+.mg {
+  position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%;
+  overflow: hidden; pointer-events: none; font-family: var(--font-manrope), Arial, sans-serif;
+}
+/* Covers and the rocket exist only while their scene plays */
+.mg-cover, .mg-rocket { opacity: 0; }
+/* Overlaps the edge so rounding never shows a sliver of the site beneath */
+.mg-cover { height: calc(100% + 4px); }
+.mg-sheet { display: block; width: 100%; height: 100%; }
+.launchpad-shot .concept-badge { z-index: 3; }
+.mock-qr { position: relative; overflow: hidden; }
+.mg-scan {
+  position: absolute; inset: 0; opacity: 0; pointer-events: none;
+}
+.mg-scan::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 3px;
+  background: var(--accent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.mock-stars > span { display: inline-block; }
+.mock-score { font-variant-numeric: tabular-nums; }
 
 /* Cinematic mode. ProjectStory adds .cine-armed only when the CINEMATIC query
    in lib/motion.ts matches, so that query is the single place to change which
@@ -711,6 +737,13 @@ a.browser:hover .browser-open, a.browser:focus-visible .browser-open { opacity: 
   .cine-panel { display: flex; flex-direction: column; align-items: stretch; gap: 24px; }
   .cine-visual { margin: -24px -24px 0; }
   .cine-visual .browser { max-width: none; border-radius: 20px 20px 0 0; }
+  .appshot .browser-frame.mock-stack { gap: 8px; padding: 12px 16px; }
+  .mock-shield { padding: 8px; }
+  .mock-shield strong { font-size: 18px; line-height: 1.2; }
+  .mock-rows { gap: 5px; }
+  .mock-rows li { padding: 4px 10px; font-size: 10px; }
+  .mock-audit { padding: 5px 10px; }
+  .mock-audit p { margin-top: 2px; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cine-copy h4 { font-size: clamp(32px, 9vw, 44px); }
   .cine-features { gap: 8px; }
   .cine-stack { margin-block: 18px; }

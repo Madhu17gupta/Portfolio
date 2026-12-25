@@ -4,6 +4,8 @@ import { useRef } from "react";
 import Image, { StaticImageData } from "next/image";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { CINEMATIC, STACKED_MOTION } from "@/lib/motion";
+import { buildScenes } from "@/lib/project-scenes";
+import { FloorPlan, LabelPrinter, RocketLaunch } from "@/components/ProjectGraphics";
 import {
   retailRocketsIntro,
   storyProjects,
@@ -41,6 +43,7 @@ function LaunchPadVisual() {
           placeholder="blur"
           loading="eager"
         />
+        <LabelPrinter />
         <span className="concept-badge">Concept visual</span>
       </div>
     </div>
@@ -85,10 +88,17 @@ function ReviewVisual() {
           {Array.from({ length: 49 }).map((_, i) => (
             <i key={i} data-on={(i * 7 + (i % 5)) % 3 === 0 ? "1" : "0"} />
           ))}
+          <span className="mg-scan" />
         </div>
         <div className="mock-review-side">
-          <span className="mock-stars">★★★★★</span>
-          <strong>4.6 / 5</strong>
+          <span className="mock-stars" aria-hidden="true">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <span key={i}>★</span>
+            ))}
+          </span>
+          <strong>
+            <span className="mock-score">4.6</span> / 5
+          </strong>
           <span className="mock-sub">VERIFIED STORE REVIEWS</span>
           <div className="mock-bars" aria-hidden="true">
             {[92, 74, 58, 31].map((w) => (
@@ -140,6 +150,8 @@ function LivePreview({ project }: { project: StoryProject }) {
             scrolling="no"
           />
         )}
+        {project.visual === "image" && <RocketLaunch />}
+        {project.visual === "iframe" && <FloorPlan />}
         <span className="browser-open" aria-hidden="true">
           Open live site ↗
         </span>
@@ -169,12 +181,24 @@ export default function ProjectStory() {
         // readable if the script never arrives.
         root.current?.classList.add("cine-armed");
 
-        let active = -1;
+        const { scenes, restore } = buildScenes(panels, storyProjects);
+
+        let active = 0;
         const tl = gsap.timeline({
           defaults: { ease: "power2.inOut" },
           onUpdate: () => {
             const next = Math.min(total - 1, Math.floor(tl.progress() * total));
+
+            // Rewind a scene only once its panel is fully off stage, so it
+            // plays again on the next visit without a visible jump.
+            const now = tl.time();
+            scenes.forEach((scene, i) => {
+              const offStage = now < i - 0.2 || now > i + 1.25;
+              if (offStage && i !== next && scene.time() > 0) scene.pause(0, false);
+            });
+
             if (next === active) return;
+            scenes[next].play();
             active = next;
             if (counter.current) counter.current.textContent = storyProjects[next].index;
             if (label.current) label.current.textContent = storyProjects[next].name;
@@ -213,14 +237,34 @@ export default function ProjectStory() {
           );
         });
 
+        // The first project has no slide-in to start it.
+        ScrollTrigger.create({
+          trigger: scroller.current,
+          start: "top 45%",
+          onEnter: () => scenes[active].play(),
+          onLeaveBack: () => scenes[0].pause(0, false),
+        });
+
         ScrollTrigger.refresh();
-        return () => root.current?.classList.remove("cine-armed");
+        return () => {
+          root.current?.classList.remove("cine-armed");
+          restore();
+        };
       });
 
       // Phones, portrait tablets and very short windows: the cards stay in the
       // normal flow, and each one plays the same side-to-side entrance.
       mm.add(STACKED_MOTION, () => {
+        const { scenes, restore } = buildScenes(panels, storyProjects);
+
         panels.forEach((panel, i) => {
+          ScrollTrigger.create({
+            trigger: panel.querySelector(".browser"),
+            start: "top 62%",
+            onEnter: () => scenes[i].play(),
+            onLeaveBack: () => scenes[i].pause(0, false),
+          });
+
           const visual = panel.querySelector(".cine-visual");
           const copy = panel.querySelectorAll(".cine-reveal");
 
@@ -253,6 +297,8 @@ export default function ProjectStory() {
             }
           );
         });
+
+        return restore;
       });
     },
     { scope: root }
