@@ -51,7 +51,7 @@ button { font: inherit; }
 }
 .brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 .brand-symbol {
-  display: grid; place-items: center; width: 39px; height: 39px;
+  display: flex; align-items: center; justify-content: center; width: 39px; height: 39px;
   border-radius: 11px; background: var(--deep); color: white;
   font-size: 24px; font-weight: 800; letter-spacing: -.11em; padding-right: 4px;
 }
@@ -204,7 +204,7 @@ button { font: inherit; }
 
 .cine-scroll { position: relative; }
 .cine-stage { color: white; }
-.cine-bg, .cine-noise, .cine-head { display: none; }
+.cine-head { display: none; }
 
 .cine-panels { display: grid; gap: 18px; width: min(1180px, calc(100% - 80px)); margin-inline: auto; }
 .cine-panel {
@@ -273,14 +273,17 @@ button { font: inherit; }
 .cine-live-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
 /* Live site preview window */
-.cine-visual { display: flex; justify-content: center; will-change: transform; }
+.cine-visual { display: flex; justify-content: center; }
+.cine-armed .cine-visual { will-change: transform; }
 .browser {
   position: relative; display: block; width: 100%; max-width: 620px;
   border: 1px solid rgba(255,255,255,.18); border-radius: 14px; overflow: hidden;
   background: #0b1014; box-shadow: 0 44px 90px rgba(0,0,0,.45);
-  transition: transform .4s ease, box-shadow .4s ease;
+  transition: transform .4s ease;
 }
-a.browser:hover { transform: translateY(-6px); box-shadow: 0 54px 110px rgba(0,0,0,.55); }
+@media (hover: hover) {
+  a.browser:hover { transform: translateY(-6px); }
+}
 .browser-bar {
   display: flex; align-items: center; gap: 6px;
   padding: 11px 15px; border-bottom: 1px solid rgba(255,255,255,.12);
@@ -300,10 +303,12 @@ a.browser:hover { transform: translateY(-6px); box-shadow: 0 54px 110px rgba(0,0
   position: absolute; top: 0; left: 0;
   width: 1440px; height: 900px; border: 0;
   transform: scale(var(--frame-scale, .43)); transform-origin: top left;
-  pointer-events: none;
+  pointer-events: none; display: none;
 }
+/* The live site runs only in the pinned scene; elsewhere its still is shown. */
+.cine-armed .browser-frame iframe { display: block; }
 @media (max-width: 1340px) { .browser-frame { --frame-scale: .37; } }
-@media (max-width: 1150px) { .browser-frame { --frame-scale: .5; } }
+@media (max-width: 1150px) { .browser-frame { --frame-scale: .33; } }
 .browser-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
 .browser-open {
   position: absolute; right: 12px; bottom: 12px; z-index: 3;
@@ -313,7 +318,10 @@ a.browser:hover { transform: translateY(-6px); box-shadow: 0 54px 110px rgba(0,0
   color: white; font-size: 11px; font-weight: 800;
   opacity: 0; transform: translateY(6px); transition: opacity .3s ease, transform .3s ease;
 }
-a.browser:hover .browser-open { opacity: 1; transform: translateY(0); }
+a.browser:hover .browser-open, a.browser:focus-visible .browser-open { opacity: 1; transform: translateY(0); }
+@media (hover: none) {
+  .browser-open { opacity: 1; transform: none; }
+}
 .browser-loading {
   position: absolute; inset: 0; display: grid; place-content: center;
   color: rgba(255,255,255,.4); font-family: var(--font-jetbrains), monospace;
@@ -330,7 +338,7 @@ a.browser:hover .browser-open { opacity: 1; transform: translateY(0); }
   color: white; font-family: var(--font-jetbrains), monospace;
   font-size: 9px; font-weight: 700; letter-spacing: .04em;
 }
-.appshot .browser-frame.mock-stack { display: grid; align-content: center; gap: 14px; padding: 24px; }
+.appshot .browser-frame.mock-stack { display: grid; align-content: center; justify-items: stretch; gap: 14px; padding: 24px; }
 .appshot .browser-frame.mock-review {
   display: grid; grid-template-columns: auto 1fr; align-items: center;
   gap: 24px; padding: 26px; place-items: center stretch;
@@ -370,55 +378,73 @@ a.browser:hover .browser-open { opacity: 1; transform: translateY(0); }
 .mock-bars i { display: block; height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); }
 .mock-bars b { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
 
-/* Cinematic mode */
-@media (min-width: 1180px) and (min-height: 820px) and (prefers-reduced-motion: no-preference) {
-  .cine-armed .cine-scroll { height: 600svh; }
-  .cine-armed .cine-stage {
-    position: sticky; top: 78px; height: calc(100svh - 78px);
-    overflow: hidden; isolation: isolate;
-  }
-  .cine-armed .cine-bg {
-    display: block; position: absolute; inset: 0; z-index: 0; background-color: #2a1a0e;
-  }
-  .cine-armed .cine-noise {
-    display: block; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-    background-image:
-      radial-gradient(60% 70% at 78% 18%, rgba(255,255,255,.08) 0%, transparent 60%),
-      linear-gradient(0deg, rgba(0,0,0,.45) 0%, transparent 45%),
-      repeating-linear-gradient(0deg, rgba(255,255,255,.028) 0 1px, transparent 1px 3px);
-  }
-  .cine-armed .cine-head {
-    display: flex; position: absolute; z-index: 6; left: 0; right: 0; top: 0;
-    align-items: center; gap: 22px; padding: 24px max(40px, 5vw);
-    font-family: var(--font-jetbrains), monospace;
-  }
-  .cine-count { display: flex; align-items: baseline; gap: 7px; }
-  .cine-count > span { font-size: 22px; font-weight: 700; color: white; }
-  .cine-count i { font-style: normal; font-size: 10px; color: rgba(255,255,255,.5); }
-  .cine-bar { flex: 1; max-width: 420px; height: 2px; background: rgba(255,255,255,.18); overflow: hidden; }
-  .cine-bar > span {
-    display: block; height: 100%; width: 100%;
-    transform: scaleX(0); transform-origin: left; background: white;
-  }
-  .cine-now { font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: rgba(255,255,255,.72); }
+/* Lets these frames grow past 16:10 when their content needs it (a clipping
+   box would ignore its content's height); .browser still clips the corners. */
+.appshot .browser-frame.mock-stack, .appshot .browser-frame.mock-review { overflow: visible; }
 
-  .cine-armed .cine-panels { position: absolute; inset: 0; z-index: 2; display: block; width: auto; margin: 0; }
-  .cine-armed .cine-panel {
-    position: absolute; inset: 0; width: min(1460px, 100%); margin-inline: auto;
-    grid-template-columns: 1.02fr .98fr; gap: clamp(30px, 3.6vw, 64px);
-    padding: 86px max(40px, 5vw) 40px; border-radius: 0; background: var(--backdrop);
-    opacity: 0; visibility: hidden; will-change: transform, opacity;
-  }
-  .cine-armed .cine-panel:first-child { opacity: 1; visibility: visible; }
-  .cine-armed .cine-ghost {
-    left: max(16px, 2vw); right: auto; bottom: -6vh; font-size: 30vh; opacity: .1;
-  }
+/* Project motion graphics: drawn layers over the preview frame */
+.mg {
+  position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%;
+  overflow: hidden; pointer-events: none; font-family: var(--font-manrope), Arial, sans-serif;
+}
+/* Covers and the rocket exist only while their scene plays */
+.mg-cover, .mg-rocket { opacity: 0; }
+/* Overlaps the edge so rounding never shows a sliver of the site beneath */
+.mg-cover { height: calc(100% + 4px); }
+.mg-sheet { display: block; width: 100%; height: 100%; }
+.launchpad-shot .concept-badge { z-index: 3; }
+.mock-qr { position: relative; overflow: hidden; }
+.mg-scan {
+  position: absolute; inset: 0; opacity: 0; pointer-events: none;
+}
+.mg-scan::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 3px;
+  background: var(--accent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.mock-stars > span { display: inline-block; }
+.mock-score { font-variant-numeric: tabular-nums; }
+
+/* Cinematic mode. ProjectStory adds .cine-armed only when the CINEMATIC query
+   in lib/motion.ts matches, so that query is the single place to change which
+   devices get the pinned scene. The queries below only tune its density. */
+.cine-armed .cine-scroll { height: 600vh; }
+@supports (height: 1svh) { .cine-armed .cine-scroll { height: 600svh; } }
+.cine-armed .cine-stage {
+  position: sticky; top: 78px; height: calc(100vh - 78px);
+  overflow: hidden; isolation: isolate;
+}
+@supports (height: 1svh) { .cine-armed .cine-stage { height: calc(100svh - 78px); } }
+.cine-armed .cine-head {
+  display: flex; position: absolute; z-index: 6; left: 0; right: 0; top: 0;
+  align-items: center; gap: 22px; padding: 24px calc(max(40px, 5vw) + max(0px, (100vw - 1460px) / 2));
+  font-family: var(--font-jetbrains), monospace;
+}
+.cine-count { display: flex; align-items: baseline; gap: 7px; }
+.cine-count > span { font-size: 22px; font-weight: 700; color: white; }
+.cine-count i { font-style: normal; font-size: 10px; color: rgba(255,255,255,.5); }
+.cine-bar { flex: 1; max-width: 420px; height: 2px; background: rgba(255,255,255,.18); overflow: hidden; }
+.cine-bar > span {
+  display: block; height: 100%; width: 100%;
+  transform: scaleX(0); transform-origin: left; background: white;
+}
+.cine-now { font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: rgba(255,255,255,.72); }
+
+.cine-armed .cine-panels { position: absolute; inset: 0; z-index: 2; display: block; width: auto; margin: 0; }
+.cine-armed .cine-panel {
+  position: absolute; inset: 0; --gutter: max(40px, 5vw);
+  grid-template-columns: 1.02fr .98fr; gap: clamp(30px, 3.6vw, 64px);
+  padding: 86px calc(var(--gutter) + max(0px, (100vw - 1460px) / 2)) 40px; border-radius: 0; background: var(--backdrop);
+  visibility: hidden; will-change: transform;
+}
+.cine-armed .cine-panel:first-child { visibility: visible; }
+.cine-armed .cine-ghost {
+  left: max(16px, 2vw); right: auto; bottom: -6vh; font-size: 30vh; opacity: .1;
 }
 
 /* 13" laptops and other short viewports: same cinema, tighter type */
-@media (min-width: 1180px) and (min-height: 820px) and (max-height: 880px) and (prefers-reduced-motion: no-preference) {
-  .cine-armed .cine-panel { padding: 68px max(28px, 3.5vw) 34px; gap: clamp(24px, 2.6vw, 44px); }
-  .cine-armed .cine-head { padding: 16px max(28px, 3.5vw); }
+@media (max-height: 880px) {
+  .cine-armed .cine-panel { --gutter: max(28px, 3.5vw); padding-top: 68px; padding-bottom: 34px; gap: clamp(24px, 2.6vw, 44px); }
+  .cine-armed .cine-head { padding: 16px calc(max(28px, 3.5vw) + max(0px, (100vw - 1460px) / 2)); }
   .cine-armed .cine-count > span { font-size: 18px; }
   .cine-armed .cine-copy h4 { margin: 10px 0 6px; font-size: clamp(28px, 3.1vw, 42px); }
   .cine-armed .cine-subtitle { margin-bottom: 10px; font-size: 13.5px; }
@@ -447,8 +473,8 @@ a.browser:hover .browser-open { opacity: 1; transform: translateY(0); }
 }
 
 /* Very short viewports (1366x768 with chrome, scaled displays) */
-@media (min-width: 1024px) and (max-height: 720px) and (prefers-reduced-motion: no-preference) {
-  .cine-armed .cine-panel { padding: 60px max(24px, 3vw) 28px; }
+@media (max-height: 720px) {
+  .cine-armed .cine-panel { --gutter: max(24px, 3vw); padding-top: 60px; padding-bottom: 28px; }
   .cine-armed .cine-copy h4 { font-size: clamp(25px, 2.7vw, 34px); }
   .cine-armed .cine-features li:nth-child(n + 5) { display: none; }
   .cine-armed .browser { max-width: 420px; }
@@ -456,27 +482,27 @@ a.browser:hover .browser-open { opacity: 1; transform: translateY(0); }
 }
 
 /* Scaled Windows laptops: 1920x1080 at 150% leaves ~590px of viewport */
-@media (min-width: 1024px) and (max-height: 660px) and (prefers-reduced-motion: no-preference) {
+@media (max-height: 620px) {
   .cine-armed .cine-stage { min-height: 0; }
-  .cine-armed .cine-panel { padding: 52px max(20px, 2.4vw) 22px; gap: clamp(18px, 2vw, 32px); }
-  .cine-armed .cine-head { padding: 11px max(20px, 2.4vw); }
+  .cine-armed .cine-panel { --gutter: max(20px, 2.4vw); padding-top: 52px; padding-bottom: 22px; gap: clamp(18px, 2vw, 32px); }
+  .cine-armed .cine-head { padding: 11px calc(max(20px, 2.4vw) + max(0px, (100vw - 1460px) / 2)); }
   .cine-armed .cine-count > span { font-size: 15px; }
   .cine-armed .cine-copy h4 { margin: 7px 0 4px; font-size: clamp(22px, 2.4vw, 30px); }
   .cine-armed .cine-kind { font-size: 9px; }
   .cine-armed .cine-subtitle { margin-bottom: 7px; font-size: 12px; }
-  .cine-armed .cine-overview { font-size: 11.5px; line-height: 1.6; max-width: 44ch; }
+  .cine-armed .cine-overview { font-size: 12.5px; line-height: 1.6; max-width: 44ch; }
   .cine-armed .cine-features { margin-top: 9px; gap: 4px; }
-  .cine-armed .cine-features li { font-size: 10.5px; line-height: 1.45; }
+  .cine-armed .cine-features li { font-size: 11.5px; line-height: 1.45; }
   .cine-armed .cine-features li:nth-child(n + 4) { display: none; }
   .cine-armed .cine-stack { margin: 9px 0 8px; }
-  .cine-armed .cine-stack span { padding: 4px 7px; font-size: 8.5px; }
-  .cine-armed .cine-value { font-size: 11.5px; line-height: 1.55; padding-left: 11px; }
+  .cine-armed .cine-stack span { padding: 4px 7px; font-size: 9px; }
+  .cine-armed .cine-value { font-size: 12.5px; line-height: 1.55; padding-left: 11px; }
   .cine-armed .cine-foot { margin-top: 10px; gap: 8px 16px; }
-  .cine-armed .cine-role { font-size: 10px; }
-  .cine-armed .cine-live { padding: 7px 10px; font-size: 10px; }
-  .cine-armed .browser { max-width: 360px; }
+  .cine-armed .cine-role { font-size: 11px; }
+  .cine-armed .cine-live { padding: 7px 10px; font-size: 11px; }
+  .cine-armed .browser { max-width: 400px; }
   .cine-armed .browser-bar { padding: 8px 11px; }
-  .cine-armed .browser-frame { --frame-scale: .25; }
+  .cine-armed .browser-frame { --frame-scale: .278; }
   .cine-armed .appshot .browser-frame { padding: 12px; }
   .cine-armed .mock-rows li { padding: 6px 9px; font-size: 9px; }
   .cine-armed .mock-qr { grid-template-columns: repeat(7, 9px); padding: 7px; }
@@ -688,6 +714,8 @@ a.browser:hover .browser-open { opacity: 1; transform: translateY(0); }
 @media (max-width: 800px) {
   .section-space { padding-block: 80px; }
   .site-nav { display: none; }
+  /* Re-blurring the page under the bar every scroll frame is costly on phones */
+  .site-header { background: rgba(248,249,246,.98); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .nav-container { justify-content: space-between; min-height: 70px; }
   .hero { grid-template-columns: 1fr; gap: 48px; padding-block: 65px 75px; }
   .hero h1 { font-size: clamp(45px, 7.5vw, 72px); }
@@ -709,6 +737,13 @@ a.browser:hover .browser-open { opacity: 1; transform: translateY(0); }
   .cine-panel { display: flex; flex-direction: column; align-items: stretch; gap: 24px; }
   .cine-visual { margin: -24px -24px 0; }
   .cine-visual .browser { max-width: none; border-radius: 20px 20px 0 0; }
+  .appshot .browser-frame.mock-stack { gap: 8px; padding: 12px 16px; }
+  .mock-shield { padding: 8px; }
+  .mock-shield strong { font-size: 18px; line-height: 1.2; }
+  .mock-rows { gap: 5px; }
+  .mock-rows li { padding: 4px 10px; font-size: 10px; }
+  .mock-audit { padding: 5px 10px; }
+  .mock-audit p { margin-top: 2px; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cine-copy h4 { font-size: clamp(32px, 9vw, 44px); }
   .cine-features { gap: 8px; }
   .cine-stack { margin-block: 18px; }

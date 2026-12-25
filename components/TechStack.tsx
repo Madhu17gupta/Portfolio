@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { gsap, useGSAP } from "@/lib/gsap";
+import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { techGroups, tickerTools } from "@/content/tech-stack";
 
 export default function TechStack() {
@@ -20,6 +20,13 @@ export default function TechStack() {
           duration: 34,
           ease: "none",
           repeat: -1,
+          // Runs only while it is on screen.
+          scrollTrigger: {
+            trigger: track.current,
+            start: "top bottom",
+            end: "bottom top",
+            toggleActions: "play pause resume pause",
+          },
         });
 
         const ticker = track.current?.parentElement;
@@ -28,22 +35,22 @@ export default function TechStack() {
         ticker?.addEventListener("pointerenter", slow);
         ticker?.addEventListener("pointerleave", resume);
 
-        gsap.from(".tech-card", {
-          y: 48,
-          autoAlpha: 0,
-          duration: 0.8,
-          stagger: 0.09,
-          ease: "power3.out",
-          scrollTrigger: { trigger: ".tech-grid", start: "top 82%" },
-        });
-
-        gsap.from(".tech-tool", {
-          y: 14,
-          autoAlpha: 0,
-          duration: 0.5,
-          stagger: 0.015,
-          ease: "power2.out",
-          scrollTrigger: { trigger: ".tech-grid", start: "top 70%" },
+        // Cards animate as they arrive, not all when the grid does: on a phone
+        // the grid is several screens tall.
+        const cards = gsap.utils.toArray<HTMLElement>(".tech-card", root.current);
+        gsap.set(cards, { y: 36, autoAlpha: 0 });
+        ScrollTrigger.batch(cards, {
+          start: "top 88%",
+          once: true,
+          onEnter: (batch) =>
+            gsap.to(batch, {
+              y: 0,
+              autoAlpha: 1,
+              duration: 0.65,
+              stagger: 0.08,
+              ease: "power3.out",
+              overwrite: true,
+            }),
         });
 
         return () => {
