@@ -3,9 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { getLenis } from "@/lib/lenis";
-
-const CINEMATIC =
-  "(min-width: 1024px) and (min-height: 460px) and (prefers-reduced-motion: no-preference)";
+import { CINEMATIC } from "@/lib/motion";
 
 type Row = { label: string; value: string; ok: boolean | null; hint?: string };
 
@@ -27,12 +25,12 @@ export default function Diagnostics() {
         {
           label: "Viewport (CSS pixels)",
           value: `${w} × ${h}`,
-          ok: w >= 1024 && h >= 460,
+          ok: w >= 1024 && h >= 560,
           hint:
             w < 1024
-              ? "Narrower than 1024px — the stacked card layout is used by design."
-              : h < 460
-                ? "Shorter than 460px — too short for the pinned scene, stacked cards are used."
+              ? "Narrower than 1024px — the stacked cards with their own entrance animation are used by design."
+              : h < 560
+                ? "Shorter than 560px — too short for the pinned scene, stacked cards are used."
                 : "Big enough for the cinematic scene.",
         },
         {
@@ -54,8 +52,8 @@ export default function Diagnostics() {
         },
         {
           label: "Cinematic project scene",
-          value: cinematic ? "ACTIVE" : "falls back to stacked cards",
-          ok: cinematic,
+          value: cinematic ? "ACTIVE" : reduce ? "static cards" : "animated stacked cards",
+          ok: !reduce,
           hint: CINEMATIC,
         },
         {

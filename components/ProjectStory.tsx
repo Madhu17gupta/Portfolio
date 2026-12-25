@@ -3,12 +3,14 @@
 import { useRef } from "react";
 import Image, { StaticImageData } from "next/image";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { CINEMATIC, STACKED_MOTION } from "@/lib/motion";
 import {
   retailRocketsIntro,
   storyProjects,
   StoryProject,
 } from "@/content/retail-rockets";
 import retailRocketsShot from "@/public/projects/retailrockets-site.jpg";
+import spazioShot from "@/public/projects/spazio-site.jpg";
 import launchpadConcept from "@/public/projects/launchpad-concept.webp";
 
 /** Screenshots of the real sites, shown behind the live preview frame. */
@@ -16,6 +18,10 @@ const shots: Record<string, { src: StaticImageData; alt: string }> = {
   retailrockets: {
     src: retailRocketsShot,
     alt: "Home page of the live RETAIL ROCKETS website",
+  },
+  spazio: {
+    src: spazioShot,
+    alt: "Home page of the live Spazio website",
   },
 };
 
@@ -145,7 +151,6 @@ function LivePreview({ project }: { project: StoryProject }) {
 export default function ProjectStory() {
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  const bg = useRef<HTMLDivElement>(null);
   const counter = useRef<HTMLSpanElement>(null);
   const bar = useRef<HTMLSpanElement>(null);
   const label = useRef<HTMLSpanElement>(null);
@@ -153,102 +158,102 @@ export default function ProjectStory() {
   useGSAP(
     () => {
       const total = storyProjects.length;
-      const panels = gsap.utils.toArray<HTMLElement>(".cine-panel");
+      const panels = gsap.utils.toArray<HTMLElement>(".cine-panel", root.current);
       if (!panels.length) return;
-
-      const setHead = (progress: number) => {
-        const active = Math.min(total - 1, Math.floor(progress * total));
-        if (counter.current) counter.current.textContent = storyProjects[active].index;
-        if (label.current) label.current.textContent = storyProjects[active].name;
-        if (bar.current) gsap.set(bar.current, { scaleX: progress });
-      };
 
       const mm = gsap.matchMedia();
 
-      mm.add(
-        {
-          // Must mirror the cinematic media query in globals.css.
-          cinematic:
-            "(min-width: 1180px) and (min-height: 820px) and (prefers-reduced-motion: no-preference)",
-          plain:
-            "(max-width: 1179px), (max-height: 819px), (prefers-reduced-motion: reduce)",
-        },
-        (context) => {
-          const { cinematic } = context.conditions as { cinematic: boolean };
+      // Laptops, desktops and landscape tablets: the pinned scene.
+      mm.add(CINEMATIC, () => {
+        // Switch the layout only now that GSAP is live, so the section stays
+        // readable if the script never arrives.
+        root.current?.classList.add("cine-armed");
 
-          if (!cinematic) {
-            root.current?.classList.remove("cine-armed");
-            return;
+        let active = -1;
+        const tl = gsap.timeline({
+          defaults: { ease: "power2.inOut" },
+          onUpdate: () => {
+            const next = Math.min(total - 1, Math.floor(tl.progress() * total));
+            if (next === active) return;
+            active = next;
+            if (counter.current) counter.current.textContent = storyProjects[next].index;
+            if (label.current) label.current.textContent = storyProjects[next].name;
+          },
+          scrollTrigger: {
+            trigger: scroller.current,
+            start: "top top+=78",
+            end: "bottom bottom",
+            // Lenis already smooths the wheel. Touch scrolling is native, so
+            // there the timeline eases towards the finger instead.
+            scrub: ScrollTrigger.isTouch === 1 ? 0.4 : true,
+            invalidateOnRefresh: true,
+          },
+        });
+
+        // Each project gets one unit of the timeline; this also fixes its length.
+        tl.fromTo(bar.current, { scaleX: 0 }, { scaleX: 1, duration: total, ease: "none" }, 0);
+
+        panels.forEach((panel, i) => {
+          if (i > 0) {
+            tl.set(panel, { visibility: "visible" }, i - 0.2);
+            tl.fromTo(
+              panel,
+              { xPercent: i % 2 ? 100 : -100 },
+              { xPercent: 0, duration: 0.45, immediateRender: false },
+              i - 0.2
+            );
+            tl.set(panels[i - 1], { visibility: "hidden" }, i + 0.25);
           }
 
-          // Switch the layout to the pinned cinema only now that GSAP is live,
-          // so the section stays readable if the script never arrives.
-          root.current?.classList.add("cine-armed");
+          tl.to(panel.querySelector(".cine-visual"), { yPercent: -3, duration: 1, ease: "none" }, i);
+          tl.to(
+            panel.querySelector(".cine-ghost"),
+            { xPercent: i % 2 ? 8 : -8, yPercent: -3, duration: 1, ease: "none" },
+            i
+          );
+        });
 
-          // Each project gets one viewport of scroll. Transitions overlap
-          // near the boundary while the current panel remains readable.
-          const tl = gsap.timeline({
-            defaults: { ease: "power2.inOut" },
+        ScrollTrigger.refresh();
+        return () => root.current?.classList.remove("cine-armed");
+      });
+
+      // Phones, portrait tablets and very short windows: the cards stay in the
+      // normal flow, and each one plays the same side-to-side entrance.
+      mm.add(STACKED_MOTION, () => {
+        panels.forEach((panel, i) => {
+          const visual = panel.querySelector(".cine-visual");
+          const copy = panel.querySelectorAll(".cine-reveal");
+
+          gsap.from(visual, {
+            xPercent: i % 2 ? 18 : -18,
+            autoAlpha: 0,
+            duration: 0.7,
+            ease: "power3.out",
+            scrollTrigger: { trigger: panel, start: "top 82%", once: true },
+          });
+          gsap.from(copy, {
+            y: 18,
+            autoAlpha: 0,
+            duration: 0.5,
+            stagger: 0.05,
+            ease: "power2.out",
             scrollTrigger: {
-              trigger: scroller.current,
-              start: "top top+=78",
-              end: "bottom bottom",
-              scrub: true,
-              invalidateOnRefresh: true,
-              onUpdate: (self) => setHead(self.progress),
-              onRefresh: (self) => setHead(self.progress),
+              trigger: panel.querySelector(".cine-copy"),
+              start: "top 86%",
+              once: true,
             },
           });
-
-          tl.to({}, { duration: 0.01 }, total - 0.01);
-
-          panels.forEach((panel, i) => {
-            const project = storyProjects[i];
-            const art = panel.querySelector(".cine-visual");
-            const at = i;
-
-            tl.to(
-              bg.current,
-              { backgroundColor: project.backdrop, duration: 0.45 },
-              Math.max(0, at - 0.2)
-            );
-
-            if (i === 0) {
-              tl.set(panel, { autoAlpha: 1 }, 0);
-            } else {
-              tl.fromTo(
-                panel,
-                {
-                  autoAlpha: 1,
-                  xPercent: i % 2 ? 100 : -100,
-                },
-                {
-                  autoAlpha: 1,
-                  xPercent: 0,
-                  duration: 0.45,
-                  immediateRender: false,
-                },
-                at - 0.2
-              );
-              tl.set(panels[i - 1], { autoAlpha: 0 }, at + 0.25);
+          gsap.fromTo(
+            panel.querySelector(".cine-ghost"),
+            { yPercent: 14 },
+            {
+              yPercent: -14,
+              ease: "none",
+              scrollTrigger: { trigger: panel, start: "top bottom", end: "bottom top", scrub: 0.4 },
             }
-
-            tl.to(art, { yPercent: -3, duration: 1, ease: "none" }, at);
-            tl.to(
-              panel.querySelector(".cine-ghost"),
-              { xPercent: i % 2 ? 8 : -8, yPercent: -3, duration: 1, ease: "none" },
-              at
-            );
-
-          });
-          ScrollTrigger.refresh();
-        }
-      );
-
-      return () => {
-        root.current?.classList.remove("cine-armed");
-        mm.revert();
-      };
+          );
+        });
+      });
     },
     { scope: root }
   );
@@ -266,9 +271,6 @@ export default function ProjectStory() {
 
       <div className="cine-scroll" ref={scroller}>
         <div className="cine-stage">
-          <div className="cine-bg" ref={bg} />
-          <div className="cine-noise" aria-hidden="true" />
-
           <div className="cine-head">
             <span className="cine-count">
               <span ref={counter}>01</span>
